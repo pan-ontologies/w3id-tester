@@ -50,6 +50,26 @@ def verify_redirect(resolved_url, user_agent, accept_header, expected_code, expe
     except Exception as e:
         return False, None, None, f"Unexpected error: {str(e)}"
 
+def verify_redirect_with_repeat(resolved_url, user_agent, accept_header, expected_code, expected_location):
+    """Test redirection and follow "bad" redirections until return either the
+    correct target or there is an error."""
+
+    remaining_attempts=10 # Follow redirections ten times before giving up.
+
+    while remaining_attempts > 0:
+        remaining_attempts -= 1
+        success, actual_code, actual_location, error_msg = verify_redirect(resolved_url,
+                    user_agent, accept_header, expected_code, expected_location)
+
+        if success or not actual_location or actual_location == expected_location:
+            return (success, actual_code, actual_location, error_msg)
+
+        print(f"        Following redirection to: {actual_location}")
+        resolved_url = actual_location # Follow redirection.
+
+    return (False, actual_code, actual_location, "Too many redirections")
+
+
 def load_config(config_path):
     """Safely loads and parses the JSON configuration file."""
     if not os.path.exists(config_path):
@@ -127,7 +147,7 @@ def main():
         print(f"    Header:   [Accept: {accept}]")
         print(f"    Header:   [User-Agent: {user_agent}]")
         
-        success, actual_code, actual_location, error_msg = verify_redirect(
+        success, actual_code, actual_location, error_msg = verify_redirect_with_repeat(
             resolved_url, user_agent, accept, expected_code, expected_location
         )
 
