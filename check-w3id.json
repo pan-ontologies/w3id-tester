@@ -1,0 +1,112 @@
+[
+    {
+        "name": "w3id examples: simple example",
+        "description": "w3id provided example redirection, may be used as a canary.",
+        "source_url": "/examples/simple/",
+        "expected_status": 302,
+        "expected_location": "https://example.com/"
+    },
+    {
+        "name": "w3id examples: ontology example",
+        "description": "w3id provided example redirection with a different status code.",
+        "source_url": "/examples/ontology/",
+        "expected_status": 303,
+        "expected_location": "https://w3id.org/example/"
+    },
+
+
+    {
+        "name": "w3id example: documentation",
+        "description": "w3id provided example of redirection to documentation for current version.",
+        "source_url": "/example/",
+        "user_agent": "Mozilla/5.0 (test-redirection)",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.1/index-en.html"
+    },
+    {
+        "name": "w3id example: JSON-LD",
+        "description": "w3id provided example of content-negotiation targeting JSON-LD for current version.",
+        "source_url": "/example/",
+        "accept": "application/ld+json",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.1/ontology.json"
+    },
+    {
+        "name": "w3id example: RDF/XML",
+        "description": "w3id provided example of content-negotiation targeting RDF/XML for current version.",
+        "source_url": "/example/",
+        "accept": "application/rdf+xml",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.1/ontology.owl"
+    },
+    {
+        "name": "w3id example: N-Triples",
+        "description": "w3id provided example of content-negotiation targeting N-Triples for current version.",
+        "source_url": "/example/",
+        "accept": "application/n-triples",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.1/ontology.nt"
+    },
+    {
+        "name": "w3id example: Turtle",
+        "description": "w3id provided example of content-negotiation targeting Turtle for current version.",
+        "source_url": "/example/",
+        "accept": "text/turtle",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.1/ontology.ttl"
+    },
+    {
+        "name": "w3id example: version-specific documentation",
+        "description": "w3id provided example of redirection to documentation for specific version.",
+        "source_url": "/example/1.0.42",
+        "user_agent": "Mozilla/5.0 (test-redirection)",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.42/index-en.html"
+    },
+    {
+        "name": "w3id example: version-specific JSON-LD",
+        "description": "w3id provided example of content-negotiation targeting JSON-LD for specific version.",
+        "source_url": "/example/1.0.42",
+        "accept": "application/ld+json",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.42/ontology.json"
+    },
+    {
+        "name": "w3id example: version-specific RDF/XML",
+        "description": "w3id provided example of content-negotiation targeting RDF/XML for specific version.",
+        "source_url": "/example/1.0.42",
+        "accept": "application/rdf+xml",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.42/ontology.owl"
+    },
+    {
+        "name": "w3id example: version-specific N-Triples",
+        "description": "w3id provided example of content-negotiation targeting N-Triples for specific version.",
+        "source_url": "/example/1.0.42",
+        "accept": "application/n-triples",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.42/ontology.nt"
+    },
+    {
+        "name": "w3id example: version-specific Turtle",
+        "description": "w3id provided example of content-negotiation targeting Turtle for specific version.",
+        "source_url": "/example/1.0.42",
+        "accept": "text/turtle",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.42/ontology.ttl"
+    },
+    {
+        "name": "w3id example: unsupported type",
+        "description": "w3id provided example of content-negotiation targeting unsupported media type.",
+        "source_url": "/example/",
+        "accept": "image/png",
+        "expected_status": 406
+    },
+    {
+        "name": "w3id example: default response",
+        "description": "w3id provided example of a default rule.",
+        "source_url": "/example/",
+        "expected_status": 303,
+        "expected_location": "https://dgarijo.github.io/example/release/1.0.1/ontology.owl"
+    }
+]

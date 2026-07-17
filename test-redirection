@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import os
+import sys
+import urllib.request
+import urllib.error
+import urllib.parse
+
+class RedirectBlocker(urllib.request.HTTPRedirectHandler):
+    """
+    Custom redirect handler to prevent urllib from automatically following redirects.
+    Allows us to capture and inspect the initial 3xx response.
+    """
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        self.redirect_code = code
+        self.redirect_url = newurl
+        raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+
+def verify_redirect(resolved_url, user_agent, accept_header, expected_code, expected_location):
+    blocker = RedirectBlocker()
+    opener = urllib.request.build_opener(blocker)
+    
+    req = urllib.request.Request(resolved_url)
+    req.add_header('User-Agent', user_agent)
+    
+    if accept_header:
+        req.add_header('Accept', accept_header)
+
+    try:
+        opener.open(req, timeout=5)
+        return False, 200, None, "No redirect occurred (returned 200 OK)"
+
+    except urllib.error.HTTPError as e:
+        actual_code = e.code
+        actual_location = e.headers.get('Location', None)
+
+        if actual_location is not None and expected_location is not None:
+            is_location_ok = actual_location == expected_location
+        else:
+            is_location_ok = actual_location is None and expected_location is None
+
+        if actual_code == expected_code and is_location_ok:
+            return True, actual_code, actual_location, None
+        else:
+            return False, actual_code, actual_location, "Metadata mismatch"
+            
+    except urllib.error.URLError as e:
+        return False, None, None, f"Network/DNS connection failed: {e.reason}"
+    except Exception as e:
+        return False, None, None, f"Unexpected error: {str(e)}"
+
+def load_config(config_path):
+    """Safely loads and parses the JSON configuration file."""
+    if not os.path.exists(config_path):
+        print(f"❌ Error: Configuration file '{config_path}' not found.")
+        sys.exit(1)
+        
+    try:
+        with open(config_path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except json.JSONDecodeError as e:
+        print(f"❌ Error: '{config_path}' contains invalid JSON.")
+        print(f"   Detail: {e}")
+        sys.exit(1)
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Automated and reproducible HTTP redirection test suite."
+    )
+    parser.add_argument(
+        "-c", "--config",
+        default="redirects.json",
+        help="Path to the JSON configuration file containing test definitions. (Default: redirects.json)"
+    )
+    parser.add_argument(
+        "-b", "--base-url",
+        default="https://w3id.org/",
+        help="The base URL used to resolve relative source URLs. (Default: https://w3id.org/)"
+    )
+    args = parser.parse_args()
+
+    # Normalize base URL (ends with slash for reliable urljoin)
+    base_url = args.base_url if args.base_url.endswith('/') else args.base_url + '/'
+
+    # Load test definitions
+    redirect_test_cases = load_config(args.config)
+
+    print("=========================================")
+    print(" Starting Redirect Validation Test Suite ")
+    print(f" Config File: {args.config}")
+    print(f" Base URL:    {base_url}")
+    print("=========================================\n")
+
+    failed_tests = 0
+
+    for index, test in enumerate(redirect_test_cases, 1):
+        # Validate required fields inside the JSON
+        is_valid = "source_url" in test and "expected_status" in test
+        if is_valid:
+            status = int(test.get("expected_status"))
+            is_valid = status < 300 or status >= 400 or "expected_location" in test
+
+        if not is_valid:
+            print(f"⚠️  Skipping invalid entry #{index}: Missing required fields.")
+            continue
+
+        source = test["source_url"]
+        resolved_url = urllib.parse.urljoin(base_url, source)
+        accept = test.get("accept", "*/*")
+        user_agent = test.get("user_agent", "test-redirection/0.0.1")
+        expected_code = int(test["expected_status"])
+        expected_location = test["expected_location"] if "expected_location" in test else None
+        
+        # Pull optional fields
+        description = test.get("description")
+        
+        # Handle Name fallback
+        name = test.get("name")
+        if not name or not str(name).strip():
+            name = f"Redirect test: {source} -> {expected_code}"
+
+        print(f"[{index}] Running: {name}")
+        print(f"    Source:   {source}")
+        if source != resolved_url:
+            print(f"    Resolved: {resolved_url}")
+        print(f"    Header:   [Accept: {accept}]")
+        print(f"    Header:   [User-Agent: {user_agent}]")
+        
+        success, actual_code, actual_location, error_msg = verify_redirect(
+            resolved_url, user_agent, accept, expected_code, expected_location
+        )
+
+        if success:
+            print(f"    ✅ PASS")
+            print(f"       Status:   {actual_code}")
+            print(f"       Location: {actual_location}\n")
+        else:
+            failed_tests += 1
+            print(f"    ❌ FAIL: {error_msg if error_msg else 'Failed'}")
+            
+            # Print description if the test fails
+            if description:
+                print(f"    Note:     {description}")
+                
+            print(f"       Expected: {expected_code} -> {expected_location}")
+            print(f"       Got:      {actual_code} -> {actual_location}\n")
+
+    print("=========================================")
+    if failed_tests > 0:
+        print(f" Result: FAILED ({failed_tests} tests failed)")
+        print("=========================================")
+        sys.exit(1)
+    else:
+        print(" Result: ALL PASSED")
+        print("=========================================")
+        sys.exit(0)
+
+if __name__ == "__main__":
+    main()
